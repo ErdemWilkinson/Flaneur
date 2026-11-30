@@ -1,0 +1,17 @@
+== KURAL TARAMASI (secim tohumlari 1.000.000+, 1000 bolum)
+  sabit irtifa 0, satir 90 m                                     %38.7 (GA 35.7-41.8)
+  sabit irtifa 0, satir 180 m                                    %23.4 (GA 20.9-26.1)
+  sabit irtifa 1, satir 90 m                                     %74.4 (GA 71.6-77.0)
+  sabit irtifa 1, satir 180 m                                    %51.7 (GA 48.6-54.8)
+  sabit irtifa 2, satir 90 m                                     %81.1 (GA 78.6-83.4)
+  sabit irtifa 2, satir 180 m                                    %72.3 (GA 69.4-75.0)
+  uyarlamali (golgelik>=0.2 -> orta, degilse yuksek), satir 90 m %70.2 (GA 67.3-73.0)
+  uyarlamali (golgelik>=0.35 -> orta, degilse yuksek), satir 90 m %71.6 (GA 68.7-74.3)
+  uyarlamali (golgelik>=0.5 -> orta, degilse yuksek), satir 90 m %72.9 (GA 70.1-75.6)
+== SECILEN EN IYI KURAL: sabit irtifa 2, satir 90 m
+
+== TEST (tohum 2.000.000+, 2000 bolum)
+  eski kural (yuksek irtifa, satir 90 m):     %80.6 (GA 78.8-82.3)
+  AYARLANMIS en iyi kural:                    %80.6 (GA 78.8-82.3)
+  politika ../weights/posibrain_1km.weights.h5: %84.2 (GA 82.5-85.7)
+     esleştirilmiş test vs ayarlanmis kural: politika-kazandi 311, kural-kazandi 240, fark +3.5 puan (%95 GA +1.3 ile +5.8), McNemar p=0.003

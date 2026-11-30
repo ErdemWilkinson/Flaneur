@@ -1,0 +1,29 @@
+{
+  "device": "ESP32-P4 (rev v1.3, COM3, internal SRAM, 16-byte aligned, ESP-IDF 5.3.5 + esp-tflite-micro 1.4.2)",
+  "date": "2026-12-01",
+  "models": {
+    "posi_1km": {
+      "size_bytes": 61608,
+      "arena_used_bytes": 12332,
+      "invoke_ms_mean": 1.655,
+      "iters": 200,
+      "full_int8_io": true,
+      "mcnemar_test_2000": {
+        "float_pct": 84.2,
+        "int8_pct": 83.2,
+        "best_rule_pct": 80.6,
+        "diff_pts": 3.5,
+        "p_value": 0.003
+      }
+    },
+    "posi_nano": {
+      "size_bytes": 21720,
+      "arena_used_bytes": 11148,
+      "invoke_ms_mean": 0.888,
+      "iters": 200,
+      "full_int8_io": true,
+      "float_pct": 82.0,
+      "int8_pct": 80.7
+    }
+  }
+}

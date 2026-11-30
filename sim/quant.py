@@ -60,13 +60,15 @@ conv = tf.lite.TFLiteConverter.from_keras_model(deploy)
 conv.optimizations = [tf.lite.Optimize.DEFAULT]
 conv.representative_dataset = rep_gen
 conv.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
+conv.inference_input_type = tf.int8
+conv.inference_output_type = tf.int8
 tfl = conv.convert()
 os.makedirs(args.out, exist_ok=True)
 path = os.path.join(args.out, "policy_int8.tflite")
 open(path, "wb").write(tfl)
 print(f"int8 boyut: {len(tfl)/1024:.1f} KB  ({sum(int(np.prod(v.shape)) for v in deploy.trainable_variables)} parametre)", flush=True)
 
-interp = tf.lite.Interpreter(model_content=tfl)
+interp = tf.lite.Interpreter(model_content=tfl, num_threads=os.cpu_count() or 4)
 inp = interp.get_input_details()
 outd = interp.get_output_details()
 order = {d["name"]: d for d in inp}
@@ -80,17 +82,29 @@ def slot(shape):
 
 s_loc, s_glo, s_vec = slot((E.P, E.P, 4)), slot((E.G, E.G, 1)), slot((E.NVEC,))
 logit_det = [d for d in outd if d["shape"][-1] == E.N_ACT][0]
+_alloc_n = [None]
 
 
 def tfl_logits(o):
     n = o[0].shape[0]
+    if _alloc_n[0] != n:
+        for d, x in ((s_loc, o[0]), (s_glo, o[1]), (s_vec, o[2])):
+            interp.resize_tensor_input(d["index"], [n] + list(x.shape[1:]))
+        interp.allocate_tensors()
+        _alloc_n[0] = n
     for d, x in ((s_loc, o[0]), (s_glo, o[1]), (s_vec, o[2])):
-        interp.resize_tensor_input(d["index"], [n] + list(x.shape[1:]))
-    interp.allocate_tensors()
-    for d, x in ((s_loc, o[0]), (s_glo, o[1]), (s_vec, o[2])):
-        interp.set_tensor(d["index"], x.astype(np.float32))
+        if d["dtype"] == np.int8:
+            sc, zp = d["quantization"]
+            q = np.clip(np.round(x / sc + zp), -128, 127).astype(np.int8)
+            interp.set_tensor(d["index"], q)
+        else:
+            interp.set_tensor(d["index"], x.astype(np.float32))
     interp.invoke()
-    return interp.get_tensor(logit_det["index"])
+    y = interp.get_tensor(logit_det["index"])
+    if logit_det["dtype"] == np.int8:
+        sc, zp = logit_det["quantization"]
+        return (y.astype(np.float32) - zp) * sc
+    return y
 
 
 def run(policy):

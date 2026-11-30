@@ -402,5 +402,5 @@ class SearchEnv:
         rew = self.rew.copy()
         done = self.done.copy()
         if autoreset and done.any():
-            self.reset(done.astype(bool))
+            return self.reset(done.astype(bool)), rew, done, info
         return self.obs(), rew, done, info
