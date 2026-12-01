@@ -28,7 +28,9 @@ ap.add_argument("--T", type=int, default=128)
 ap.add_argument("--epochs", type=int, default=4)
 ap.add_argument("--mb", type=int, default=4096)
 ap.add_argument("--lr", type=float, default=3e-4)
+ap.add_argument("--cosine_lr", type=int, default=1, help="1: cosine LR decay to 0.1*lr")
 ap.add_argument("--ent", type=float, default=0.01)
+ap.add_argument("--ent_end", type=float, default=0.001, help="entropy coeff at final iter")
 ap.add_argument("--gamma", type=float, default=0.995)
 ap.add_argument("--lam", type=float, default=0.95)
 ap.add_argument("--eval_every", type=int, default=20)
@@ -48,7 +50,7 @@ E = importlib.import_module("envm" if D > 1 else "env")
 
 tf.random.set_seed(args.seed)
 np.random.seed(args.seed)
-OUT = os.path.join("/root/dron_sim/runs", args.name)
+OUT = os.path.join(os.environ.get("POSI_OUT_ROOT", "runs"), args.name)
 os.makedirs(OUT, exist_ok=True)
 WIN = os.environ.get("DRON_SIM_WIN")  # istege bagli: sonuclari Windows klasorune geri kopyalar
 
@@ -103,7 +105,7 @@ def pfind_fn(loc, glo, vec):
 
 
 @tf.function
-def train_step(loc, glo, vec, act, old_lp, adv, ret, lab, msk):
+def train_step(loc, glo, vec, act, old_lp, adv, ret, lab, msk, ent_c):
     with tf.GradientTape() as tape:
         o = model([loc, glo, vec], training=True)
         logits, value = o[0], o[1]
@@ -113,7 +115,7 @@ def train_step(loc, glo, vec, act, old_lp, adv, ret, lab, msk):
         pl = -tf.reduce_mean(tf.minimum(ratio * adv, tf.clip_by_value(ratio, 0.8, 1.2) * adv))
         vl = 0.5 * tf.reduce_mean(tf.square(ret - value[:, 0]))
         ent = -tf.reduce_mean(tf.reduce_sum(tf.exp(logp_all) * logp_all, -1))
-        loss = pl + 0.5 * vl - args.ent * ent
+        loss = pl + 0.5 * vl - ent_c * ent
         if args.aux:
             bce = tf.nn.sigmoid_cross_entropy_with_logits(labels=lab, logits=o[2][:, 0])
             loss += args.aux_w * tf.reduce_sum(msk * bce) / (tf.reduce_sum(msk) + 1e-6)
@@ -180,19 +182,27 @@ best = -1.0
 t0 = time.time()
 tr_succ = tr_eps = 0
 last_ts = 0.0
+bl = np.zeros((T, N, E.P, E.P, 4), np.float32)
+bg = np.zeros((T, N, E.G, E.G, 1), np.float32)
+bv = np.zeros((T, N, E.NVEC), np.float32)
+ba = np.zeros((T, N), np.int64)
+blp = np.zeros((T, N), np.float32)
+bval = np.zeros((T, N), np.float32)
+br = np.zeros((T, N), np.float32)
+bd = np.zeros((T, N), np.float32)
+blab = np.zeros((T, N), np.float32)
+bmsk = np.zeros((T, N), np.float32)
+bpf = np.zeros((T, N), np.float32)
+bsucc = np.zeros((T, N), np.float32)
 for it in range(1, args.iters + 1):
-    bl = np.zeros((T, N, E.P, E.P, 4), np.float32)
-    bg = np.zeros((T, N, E.G, E.G, 1), np.float32)
-    bv = np.zeros((T, N, E.NVEC), np.float32)
-    ba = np.zeros((T, N), np.int64)
-    blp = np.zeros((T, N), np.float32)
-    bval = np.zeros((T, N), np.float32)
-    br = np.zeros((T, N), np.float32)
-    bd = np.zeros((T, N), np.float32)
-    blab = np.zeros((T, N), np.float32)
-    bmsk = np.zeros((T, N), np.float32)
-    bpf = np.zeros((T, N), np.float32)
-    bsucc = np.zeros((T, N), np.float32)
+    frac = (it - 1) / max(1, args.iters - 1)
+    if args.cosine_lr:
+        cur_lr = args.lr * (0.1 + 0.45 * (1.0 + np.cos(np.pi * frac)))
+        opt.learning_rate.assign(cur_lr)
+    cur_ent = tf.constant(args.ent + (args.ent_end - args.ent) * frac, tf.float32)
+    bsucc.fill(0.0)
+    blab.fill(0.0)
+    bmsk.fill(0.0)
     for t in range(T):
         o = prep(env)
         bl[t], bg[t], bv[t] = o
@@ -235,7 +245,7 @@ for it in range(1, args.iters + 1):
         np.random.shuffle(idx)
         for s0 in range(0, T * N, args.mb):
             j = idx[s0:s0 + args.mb]
-            pl, vl, ent = train_step(FL[j], FG[j], FV[j], FA[j], FLP[j], FADV[j], FRET[j], FLAB[j], FMSK[j])
+            pl, vl, ent = train_step(FL[j], FG[j], FV[j], FA[j], FLP[j], FADV[j], FRET[j], FLAB[j], FMSK[j], cur_ent)
     if it % 5 == 0 or it == 1:
         ts = tr_succ / max(1, tr_eps)
         last_ts = ts
