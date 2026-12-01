@@ -2,5 +2,7 @@
 *.pyc
 .venv/
 runs/
+runs_*/
+exports_*/
 *.tmp
 .DS_Store
