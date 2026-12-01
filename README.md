@@ -1,14 +1,15 @@
-# Posibrain
+# Flâneur *(formerly Posibrain)*
 
-**A tiny edge-AI "search brain" for a rescue drone, learned from scratch in a fast simulation, then quantized to int8 for an ESP32-class chip.**
+**A tiny edge-AI autonomous navigation & exploration brain for an ESP32-class microcontroller — learned from scratch in simulation and quantized to full-int8 (60.2 KB / 21.2 KB).**
 
-Posibrain by Erdem Aslan. Code and weights: Apache 2.0 (see `LICENSE`, `NOTICE`).
+Flâneur by Erdem Aslan. Code and weights: Apache 2.0 (see `LICENSE`, `NOTICE`).
+GitHub: [ErdemWilkinson/Flaneur](https://github.com/ErdemWilkinson/Flaneur) · Hugging Face: [inviolus/Flaneur](https://huggingface.co/inviolus/Flaneur)
 
-> **Read this first.** Everything here is a **simulation**. Every number in the simulator (battery, speed, detection probabilities, swamp, birds) is an unmeasured assumption. Nothing was run on a drone or on a microcontroller. The int8 sizes are real file sizes, the success rates are simulation results. Do not read them as field performance.
+> **Read this first.** Training and policy evaluation are in **simulation** (battery, speed, detection probabilities, swamp, birds are simulator assumptions). On-device speed and RAM are **measured on a real ESP32-P4 (rev v1.3)** board (`1.655 ms` / `12.0 KB` arena for 60.2 KB full-int8; `0.888 ms` / `10.9 KB` arena for 21.2 KB nano). Not yet flown on a real drone.
 
 ## Özet (Türkçe)
 
-Dron, insanın yerini bilmeden (ipucusuz) bir haritada arama yapmayı **sıfır ağırlıktan** öğreniyor. Ortam hızlı, görselsiz bir simülasyon (prosedürel orman, bataklık, yırtıcı kuş, rüzgar, pil). Ağ 52 bin parametre, int8'de **60,8 KB**. 1 km'de tek dronda öğrenen ajan, en iyi elle yazılmış kuralı (yüksek irtifada tara) küçük bir farkla geçti. Yarı genişlikte, sıfırdan eğitilmiş bir ağ (13,7 bin parametre, **21,8 KB**) kuralla başa baş. Çoklu dron, başarı olasılığı head'i ve budama denemeleri **başarısız ya da kötü** çıktı. Hepsi aşağıda açık açık yazıyor.
+**Flâneur** (eski adıyla *Posibrain*), rüzgâr, ağaç gölgeliği, bataklık, kuş tehdidi ve pil kısıtı altında otonom gezinme ve keşif yapan küçük bir gömülü RL beynidir; görev başlığı (arama-kurtarma, keşif, devriye) değiştirilebilir. Ağ 52 bin parametre, tam `int8` I/O ile **60,2 KB** (`ESP32-P4` dahili SRAM'inde **`1,655 ms`**, **`12,0 KB` arena**). 1 km tek dronda 2.000 test bölümünde ayarlanmış en iyi kuralı (**%80,6**) **`+3,5 puan`** farkla geçer (**%84,2** float / **%83,2** int8, **McNemar `p = 0,003`**). Yarı genişlikli nano ağ (**21,2 KB**, P4'te **`0,888 ms`**) kuralla başa baştır (**%80,7** int8). Çoklu dron, başarı olasılığı head'i ve budama denemeleri **başarısız** çıktı ve aşağıda dürüstçe bırakıldı.
 
 ## What the agent does
 
@@ -28,10 +29,10 @@ Held-out test: seeds 2,000,000+, 2,000 episodes, 95% Wilson confidence intervals
 | Random flight | 27.4% (25.5 - 29.4) | - |
 | Lawn-mower sweep, mid altitude (rule) | 74.9% (72.9 - 76.7) | - |
 | Lawn-mower sweep, high altitude (best rule I could write) | 80.6% (78.8 - 82.3) | - |
-| **Posibrain, float** (52,420 params) | **84.2% (82.5 - 85.7)** | - |
-| **Posibrain, int8** | **83.2% (81.5 - 84.8)** | **60.8 KB** |
-| Posibrain nano width 0.5, trained from scratch, float (13,656 params) | 82.0% (80.2 - 83.6) | - |
-| Posibrain nano width 0.5, int8 | 80.7% (78.9 - 82.4) | **21.8 KB** |
+| **Flâneur, float** (52,420 params) | **84.2% (82.5 - 85.7)** | - |
+| **Flâneur, full-int8 I/O** (`1.655 ms`, `12.0 KB` arena on ESP32-P4) | **83.2% (81.5 - 84.8)** | **60.2 KB** |
+| Flâneur nano width 0.5, trained from scratch, float (13,656 params) | 82.0% (80.2 - 83.6) | - |
+| Flâneur nano width 0.5, full-int8 I/O (`0.888 ms`, `10.9 KB` arena on ESP32-P4) | 80.7% (78.9 - 82.4) | **21.2 KB** |
 
 What this says, and what it does not:
 
@@ -74,4 +75,4 @@ The helper `sim/wsl_calistir.sh` runs the code from WSL Ubuntu with a TensorFlow
 
 ## Licence
 
-Apache License 2.0 for code and weights. The simulation uses no third-party data. Attribution: keep `NOTICE` and credit "Posibrain by Erdem Aslan".
+Apache License 2.0 for code and weights. The simulation uses no third-party data. Attribution: keep `NOTICE` and credit "Flâneur (formerly Posibrain) by Erdem Aslan".
