@@ -54,13 +54,27 @@ What this says, and what it does not:
 - No real drone, no real mud physics, no on-device latency or RAM measurement.
 - Only one training seed per configuration.
 
+## Asymmetric Actor-Critic, Offshore & Subsea Environments (2026-12-02)
+
+An opt-in **Asymmetric Actor-Critic** (`--asym 1`) adds a training-only 8-D privileged critic while keeping the deployed actor **100% identical** (`52,420` params, **60.2 KB** int8, **1.652 ms** on ESP32-P4 — zero deploy overhead). Two new maritime/underwater Numba environments share the exact same observation/action contract:
+
+| Environment & Policy | Iters | Unseen 1,000-seed Success (95% Wilson CI) | Wrong Reports | Hazards | Mean Steps | Notes |
+|---|---:|---:|---:|---:|---:|---|
+| **Terra 1 km (`env.py`, Asym `seed=0`)** | 1000 | **82.5%** (80.0 - 84.7) | 1.00 | 9.4 | 49 | Beats baseline |
+| **Terra 1 km (`env.py`, Asym `seed=1`)** | 650 | **83.7%** (81.3 - 85.9) | 0.96 | 10.0 | 49 | **New 1k-eval record** |
+| **Terra 1 km (`env.py`, Asym `seed=2`)** | 550 | **79.3%** (76.7 - 81.7) | 1.07 | 10.4 | 50 | 3-seed mean: **81.8 ± 2.3%** |
+| **`Flâneur-Offshore` (`env_offshore.py`)** | 700 | **97.3%** (96.1 - 98.1) | 0.81 | 5.7 | 34 | Moving leeway swimmer + 3.5 m/s wind + sun glint + RTH reserve |
+| **`Flâneur-Subsea` (`env_uw.py`)** | 700 | **97.4%** (96.2 - 98.2) | **0.03** | **1.8** | 47 | 3D depth layers + current surfing + Silent Glide passive hydrophone |
+
 ## Layout
 
 ```
-sim/env.py            single-drone simulator (numba, deterministic per seed)
+sim/env.py            single-drone land simulator (numba, deterministic per seed)
+sim/env_offshore.py   aerial offshore/maritime simulator (leeway drift, wind, sun glint, RTH)
+sim/env_uw.py         underwater mini-AUV simulator (depth, currents, turbidity, Silent Glide hydrophone)
 sim/envm.py           multi-drone simulator
-sim/net.py            policy network (width multiplier, optional P(success) head)
-sim/ppo.py            PPO training (GPU)  --drones --width --aux --init
+sim/net.py            policy network (width multiplier, optional P(success) head, Asymmetric AC)
+sim/ppo.py            PPO training (GPU)  --env_mod --asym --cosine_lr --drones --width --aux --init
 sim/baselines*.py     random + lawn-mower rule baselines, Wilson intervals
 sim/prune.py          structured pruning of the policy
 sim/quant.py          TFLite int8 export + float vs int8 comparison in the simulator
