@@ -49,22 +49,34 @@ What this says, and what it does not:
 
 ## Not done
 
-- No "return home" action (in the design, not built).
+- No "return home" action on the Terra map (`env_offshore.py` enforces an RTH reserve; Terra does not).
 - No radar, sound or thermal sensors. The "sensor" is an abstract detection probability model.
-- No real drone, no real mud physics, no on-device latency or RAM measurement.
-- Only one training seed per configuration.
+- No real drone flight and no real mud/fluid physics yet (on-device ESP32-P4 latency and RAM are verified; flight evaluation is simulation-only).
 
-## Asymmetric Actor-Critic, Offshore & Subsea Environments (2026-12-02)
+## Asymmetric Actor-Critic, Offshore & Subsea Environments (2026-12-02 / 03)
 
-An opt-in **Asymmetric Actor-Critic** (`--asym 1`) adds a training-only 8-D privileged critic while keeping the deployed actor **100% identical** (`52,420` params, **60.2 KB** int8, **1.652 ms** on ESP32-P4 — zero deploy overhead). Two new maritime/underwater Numba environments share the exact same observation/action contract:
+An opt-in **Asymmetric Actor-Critic** (`--asym 1`) adds a training-only 8-D privileged critic while keeping the deployed actor **100% identical** (`52,420` params, **60.5 KB** int8, **1.652 ms** on ESP32-P4; half-width nano **21.2–21.5 KB**, **0.888 ms** on ESP32-P4 — zero deploy overhead). Two new maritime/underwater Numba environments share the exact same observation/action contract.
 
-| Environment & Policy | Iters | Unseen 1,000-seed Success (95% Wilson CI) | Wrong Reports | Hazards | Mean Steps | Notes |
+All unseen test scores below are evaluated on **1,000 held-out test episodes** (`2,000,000+` seeds) using **full-int8 I/O** `.tflite` weights; validation means are across **3 independent training seeds** (`s0/s1/s2`):
+
+| Domain & Policy (full-int8 I/O) | Size | ESP32-P4 Latency | 3-Seed Val Mean | Unseen Test Float | Unseen Test **Full-Int8** (95% Wilson CI) | Notes |
 |---|---:|---:|---:|---:|---:|---|
-| **Terra 1 km (`env.py`, Asym `seed=0`)** | 1000 | **82.5%** (80.0 - 84.7) | 1.00 | 9.4 | 49 | Beats baseline |
-| **Terra 1 km (`env.py`, Asym `seed=1`)** | 650 | **83.7%** (81.3 - 85.9) | 0.96 | 10.0 | 49 | **New 1k-eval record** |
-| **Terra 1 km (`env.py`, Asym `seed=2`)** | 550 | **79.3%** (76.7 - 81.7) | 1.07 | 10.4 | 50 | 3-seed mean: **81.8 ± 2.3%** |
-| **`Flâneur-Offshore` (`env_offshore.py`)** | 700 | **97.3%** (96.1 - 98.1) | 0.81 | 5.7 | 34 | Moving leeway swimmer + 3.5 m/s wind + sun glint + RTH reserve |
-| **`Flâneur-Subsea` (`env_uw.py`)** | 700 | **97.4%** (96.2 - 98.2) | **0.03** | **1.8** | 47 | 3D depth layers + current surfing + Silent Glide passive hydrophone |
+| **Terra 1 km (`env.py`, Asym `s0`)** | **60.5 KB** | **1.652 ms** | **81.8 ± 2.3%** (`82.5 / 83.7 / 79.3`) | 81.5% | **82.8%** (80.3 - 85.0) | `s1` 80.7%, `s2` 80.5%; all 3 seeds beat rule on 2,000-seed McNemar (`+1.2p / +1.5p / +0.9p`) |
+| **Terra Nano (`w=0.5`, Asym)** | **21.2 KB** | **0.888 ms** | — | 81.5% | **82.1%** (79.6 - 84.4) | Beats tuned rule (`80.6%`) at 21.2 KB |
+| **`Flâneur-Offshore` (`env_offshore.py`, `s0`)** | **60.5 KB** | **1.652 ms** | **97.2 ± 0.4%** (`97.3 / 96.7 / 97.5`) | 97.6% | **97.5%** (96.3 - 98.3) | Moving leeway swimmer + 3.5 m/s wind + sun glint + RTH reserve |
+| **`Flâneur-Offshore Nano` (`w=0.5`)** | **21.5 KB** | **0.888 ms** | 95.6% | 94.2% | **94.0%** (92.4 - 95.3) | Sub-millisecond maritime search brain |
+| **`Flâneur-Subsea` (`env_uw.py`, `s0`)** | **60.5 KB** | **1.652 ms** | **96.9 ± 0.4%** (`97.4 / 96.6 / 96.7`) | — | **97.3%** (96.1 - 98.1) | 3D depth layers + current surfing + Silent Glide hydrophone (`0.03–0.04` wrong reports) |
+| **`Flâneur-Subsea Nano` (`w=0.5`)** | **21.5 KB** | **0.888 ms** | 96.4% | 96.2% | **97.1%** (95.9 - 98.0) | Sub-millisecond mini-AUV policy |
+
+## Quick Download (Hugging Face)
+
+```python
+from huggingface_hub import hf_hub_download
+
+# Fetch metadata (config.json) + any full-int8 policy
+cfg = hf_hub_download("inviolus/Flaneur", "config.json")
+model = hf_hub_download("inviolus/Flaneur", "flaneur_offshore_int8.tflite")
+```
 
 ## Layout
 
