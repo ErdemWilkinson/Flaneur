@@ -9,7 +9,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ["CUDA_VISIBLE_DEVICES"] = ""   # nicemleme CPU'da yeter, egitimdeki GPU/RAM'i bolme
 import numpy as np
 import tensorflow as tf
-from net import build
+from net import build, build_asym
 from baselines import wilson
 
 ap = argparse.ArgumentParser()
@@ -19,16 +19,24 @@ ap.add_argument("--width", type=float, default=1.0)
 ap.add_argument("--drones", type=int, default=1)
 ap.add_argument("--cells", type=int, default=100)
 ap.add_argument("--aux", type=int, default=0)
+ap.add_argument("--asym", type=int, default=0)
+ap.add_argument("--env_mod", default="")
 ap.add_argument("--n", type=int, default=1000)
 ap.add_argument("--seed0", type=int, default=2_000_000, help="test tohumlari (egitim/secimde kullanilmayan)")
 args = ap.parse_args()
 D = max(1, args.drones)
-E = importlib.import_module("envm" if D > 1 else "env")
+env_name = args.env_mod if args.env_mod else ("envm" if D > 1 else "env")
+E = importlib.import_module(env_name)
 
-full = build(E, args.width, bool(args.aux))
-full.load_weights(args.weights)
-outs = [full.outputs[0]] + ([full.outputs[2]] if args.aux else [])  # logits (+ p_find); deger head'i dagitimda gerekmez
-deploy = tf.keras.Model(full.inputs, outs)
+if args.asym:
+    full, _ = build_asym(E, args.width, bool(args.aux))
+    full.load_weights(args.weights)
+    deploy = full
+else:
+    full = build(E, args.width, bool(args.aux))
+    full.load_weights(args.weights)
+    outs = [full.outputs[0]] + ([full.outputs[2]] if args.aux else [])  # logits (+ p_find); deger head'i dagitimda gerekmez
+    deploy = tf.keras.Model(full.inputs, outs)
 
 
 def mk(n):
@@ -45,7 +53,9 @@ rep = []
 for t in range(120):
     o = prep(rep_env)
     rep.append(o)
-    a = np.argmax(deploy(list(o), training=False)[0] if args.aux else deploy(list(o), training=False), axis=1)
+    out_r = deploy(list(o), training=False)
+    logits_r = out_r[0] if isinstance(out_r, (list, tuple)) else out_r
+    a = np.argmax(logits_r, axis=1)
     rep_env.step(a, autoreset=True)
 rep_idx = [(t, i) for t in range(0, 120, 4) for i in range(0, rep[0][0].shape[0], 16)]
 
@@ -124,7 +134,7 @@ def run(policy):
 
 def float_logits(o):
     r = full(list(o), training=False)
-    return r[0].numpy()
+    return (r[0] if isinstance(r, (list, tuple)) else r).numpy()
 
 
 rf = run(float_logits)

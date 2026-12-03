@@ -4,20 +4,23 @@
 Kullanim: python verify.py --weights runs/t1b_1km/best.weights.h5 [--n 2000]"""
 import os
 import argparse
+import importlib
 from math import comb, sqrt
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 import numpy as np
 import tensorflow as tf
-import env as E
-from net import build
+from net import build, build_asym
 from baselines import wilson
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--weights", nargs="+", required=True)
 ap.add_argument("--n", type=int, default=2000)
 ap.add_argument("--cells", type=int, default=100)
+ap.add_argument("--asym", type=int, default=0)
+ap.add_argument("--env_mod", default="env")
 args = ap.parse_args()
+E = importlib.import_module(args.env_mod)
 
 
 class Rule:
@@ -102,12 +105,17 @@ print(f"\n== TEST (tohum 2.000.000+, {n} bolum)")
 print(f"  eski kural (yuksek irtifa, satir 90 m):     {fmt(s_old)}")
 print(f"  AYARLANMIS en iyi kural:                    {fmt(s_rule)}")
 for w in args.weights:
-    m = build(E, 1.0, False)
+    if args.asym:
+        m, _ = build_asym(E, 1.0, False)
+    else:
+        m = build(E, 1.0, False)
     m.load_weights(w)
 
     def act(e, m=m):
         o = (np.ascontiguousarray(e.loc.transpose(0, 2, 3, 1)), e.glo[..., None].copy(), e.vec.copy())
-        return np.argmax(m(list(o), training=False)[0].numpy(), axis=1)
+        out = m(list(o), training=False)
+        logits = out[0] if isinstance(out, (list, tuple)) else out
+        return np.argmax(logits.numpy(), axis=1)
 
     s_pol = run(act, n, 2_000_000)
     n01, n10, d, lo, hi, p = mcnemar(s_pol, s_rule)
