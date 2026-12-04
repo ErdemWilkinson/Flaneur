@@ -64,7 +64,7 @@ All unseen test scores below are evaluated on **1,000 held-out test episodes** (
 | **Terra 1 km (`env.py`, Asym `s0`)** | **60.5 KB** | **1.652 ms** | **81.8 ± 2.3%** (`82.5 / 83.7 / 79.3`) | 81.5% | **82.8%** (80.3 - 85.0) | `s1` 80.7%, `s2` 80.5%; all 3 seeds beat rule on 2,000-seed McNemar (`+1.2p / +1.5p / +0.9p`) |
 | **Terra Nano (`w=0.5`, Asym)** | **21.2 KB** | **0.888 ms** | — | 81.5% | **82.1%** (79.6 - 84.4) | Beats tuned rule (`80.6%`) at 21.2 KB |
 | **`Flâneur-Offshore` (`env_offshore.py`, `s0`)** | **60.5 KB** | **1.652 ms** | **97.2 ± 0.4%** (`97.3 / 96.7 / 97.5`) | 97.6% | **97.5%** (96.3 - 98.3) | Moving leeway swimmer + 3.5 m/s wind + sun glint + RTH reserve |
-| **`Flâneur-Offshore Nano` (`w=0.5`)** | **21.5 KB** | **0.888 ms** | 95.6% | 94.2% | **94.0%** (92.4 - 95.3) | Sub-millisecond maritime search brain |
+| **`Flâneur-Offshore Nano` (`w=0.5`, `1200 iters + cosine_lr`)** | **21.5 KB** | **0.888 ms** | **96.5%** | 97.0% | **97.8%** (96.7 - 98.5) | **New all-time Offshore record** — 21.5 KB sub-ms Nano beats 60.5 KB Full (`97.5%`)! |
 | **`Flâneur-Subsea` (`env_uw.py`, `s0`)** | **60.5 KB** | **1.652 ms** | **96.9 ± 0.4%** (`97.4 / 96.6 / 96.7`) | — | **97.3%** (96.1 - 98.1) | 3D depth layers + current surfing + Silent Glide hydrophone (`0.03–0.04` wrong reports) |
 | **`Flâneur-Subsea Nano` (`w=0.5`)** | **21.5 KB** | **0.888 ms** | 96.4% | 96.2% | **97.1%** (95.9 - 98.0) | Sub-millisecond mini-AUV policy |
 
