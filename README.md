@@ -68,6 +68,18 @@ All unseen test scores below are evaluated on **1,000 held-out test episodes** (
 | **`Flâneur-Subsea` (`env_uw.py`, `s0`)** | **60.5 KB** | **1.652 ms** | **96.9 ± 0.4%** (`97.4 / 96.6 / 96.7`) | — | **97.3%** (96.1 - 98.1) | 3D depth layers + current surfing + Silent Glide hydrophone (`0.03–0.04` wrong reports) |
 | **`Flâneur-Subsea Nano` (`w=0.5`)** | **21.5 KB** | **0.888 ms** | 96.4% | 96.2% | **97.1%** (95.9 - 98.0) | Sub-millisecond mini-AUV policy |
 
+### Large-Scale `2×2 km` Frontier (`--cells 200`, `SIM_BATTERY_S=2400`, 2026-12-07)
+
+On a `2×2 km` map (`4×` larger area, `2400 s` battery), classical lawn-mower sweeps run out of battery and collapse to **34.0%** (`1,000` unseen test episodes). Learned Asymmetric PPO (`--T 256 --gamma 0.997 --cosine_lr 1`) dominates by **+26.7 percentage points** (`1.79×` more survivors found) at just **21.5 KB**:
+
+| Policy (`2×2 km`, `2400 s` battery, `n=1,000` unseen seeds) | Size | Float (95% Wilson CI) | **Full-Int8 (95% Wilson CI)** | vs Best Rule |
+|---|---:|---:|---:|---:|
+| Random flight | — | 11.6% (9.8 - 13.7) | — | — |
+| Lawn-mower sweep, mid altitude (rule) | — | 31.9% (29.1 - 34.9) | — | — |
+| Lawn-mower sweep, high altitude (best rule) | — | 34.0% (31.1 - 37.0) | — | Baseline |
+| **`Flâneur 2×2 km Full`** (`1000 iters`, `flaneur_terra_2km_full_int8.tflite`) | **60.5 KB** | 54.1% (51.0 - 57.2) | **53.2%** (50.1 - 56.3) | **+19.2 pts** |
+| **`Flâneur 2×2 km Nano`** (`800 iters`, `flaneur_terra_2km_nano_int8.tflite`) | **21.5 KB** | 58.3% (55.2 - 61.3) | **60.7%** (57.6 - 63.7) | **+26.7 pts (1.79×!)** |
+
 ## Quick Download (Hugging Face)
 
 ```python
