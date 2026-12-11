@@ -1,11 +1,11 @@
 # Flâneur *(formerly Posibrain)*
 
-**A tiny edge-AI autonomous navigation & exploration brain for an ESP32-class microcontroller — learned from scratch in simulation and quantized to full-int8 (60.2 KB / 21.2 KB).**
+A small search-and-navigation policy for an ESP32-class microcontroller, learned from scratch in simulation and quantized to full-int8 (60.2 KB, and 21.2 KB for the nano).
 
 Flâneur by Erdem Aslan. Code and weights: Apache 2.0 (see `LICENSE`, `NOTICE`).
 GitHub: [ErdemWilkinson/Flaneur](https://github.com/ErdemWilkinson/Flaneur) · Hugging Face: [inviolus/Flaneur](https://huggingface.co/inviolus/Flaneur)
 
-> **Read this first.** Training and policy evaluation are in **simulation** (battery, speed, detection probabilities, swamp, birds are simulator assumptions). On-device speed and RAM are **measured on a real ESP32-P4 (rev v1.3)** board (`1.655 ms` / `12.0 KB` arena for 60.2 KB full-int8; `0.888 ms` / `10.9 KB` arena for 21.2 KB nano). Not yet flown on a real drone.
+> **Read this first.** Training and policy evaluation are in **simulation** (battery, speed, detection probabilities, swamp and birds are simulator assumptions). On-device speed and RAM are **measured on a real ESP32-P4 (rev v1.3)** board (`1.655 ms` / `12.0 KB` arena for 60.2 KB full-int8; `0.888 ms` / `10.9 KB` arena for 21.2 KB nano). Not yet flown on a real drone.
 
 ## Özet (Türkçe)
 
@@ -53,39 +53,50 @@ What this says, and what it does not:
 - No radar, sound or thermal sensors. The "sensor" is an abstract detection probability model.
 - No real drone flight and no real mud/fluid physics yet (on-device ESP32-P4 latency and RAM are verified; flight evaluation is simulation-only).
 
-## Asymmetric Actor-Critic, Offshore & Subsea Environments (2026-12-02 / 03)
+## Asymmetric actor-critic, offshore and subsea (2026-12-02 / 03)
 
-An opt-in **Asymmetric Actor-Critic** (`--asym 1`) adds a training-only 8-D privileged critic while keeping the deployed actor **100% identical** (`52,420` params, **60.5 KB** int8, **1.652 ms** on ESP32-P4; half-width nano **21.2–21.5 KB**, **0.888 ms** on ESP32-P4 — zero deploy overhead). Two new maritime/underwater Numba environments share the exact same observation/action contract.
+`--asym 1` turns on an asymmetric actor-critic: during training the critic also sees 8
+privileged values from the simulator, while the actor that gets deployed is unchanged (52,420
+parameters, 60.5 KB int8, 1.652 ms on the ESP32-P4; half-width nano 21.2–21.5 KB, 0.888 ms).
+So it costs nothing on the device. Two new environments, offshore and underwater, use the same
+observation and action layout as the land one.
 
-All unseen test scores below are evaluated on **1,000 held-out test episodes** (`2,000,000+` seeds) using **full-int8 I/O** `.tflite` weights; validation means are across **3 independent training seeds** (`s0/s1/s2`):
+Test scores are on 1,000 held-out episodes (seeds 2,000,000+) with the full-int8 `.tflite`
+files. Validation means are over 3 training seeds (s0, s1, s2). Within each environment the
+60.5 KB and 21.5 KB policies are equal within their confidence intervals.
 
-| Domain & Policy (full-int8 I/O) | Size | ESP32-P4 Latency | 3-Seed Val Mean | Unseen Test Float | Unseen Test **Full-Int8** (95% Wilson CI) | Notes |
+| Environment and policy | Size | ESP32-P4 latency | Validation, 3 seeds | Test, float | Test, full-int8 (95% Wilson CI) | Notes |
 |---|---:|---:|---:|---:|---:|---|
-| **Terra 1 km (`env.py`, Asym `s0`)** | **60.5 KB** | **1.652 ms** | **81.8 ± 2.3%** (`82.5 / 83.7 / 79.3`) | 81.5% | **82.8%** (80.3 - 85.0) | `s1` 80.7%, `s2` 80.5%; all 3 seeds beat rule on 2,000-seed McNemar (`+1.2p / +1.5p / +0.9p`) |
-| **Terra Nano (`w=0.5`, Asym)** | **21.2 KB** | **0.888 ms** | — | 81.5% | **82.1%** (79.6 - 84.4) | Beats tuned rule (`80.6%`) at 21.2 KB |
-| **`Flâneur-Offshore` (`env_offshore.py`, `s0`)** | **60.5 KB** | **1.652 ms** | **97.2 ± 0.4%** (`97.3 / 96.7 / 97.5`) | 97.6% | **97.5%** (96.3 - 98.3) | Moving leeway swimmer + 3.5 m/s wind + sun glint + RTH reserve |
-| **`Flâneur-Offshore Nano` (`w=0.5`, `1200 iters + cosine_lr`)** | **21.5 KB** | **0.888 ms** | **96.5%** | 97.0% | **97.8%** (96.7 - 98.5) | **New all-time Offshore record** — 21.5 KB sub-ms Nano beats 60.5 KB Full (`97.5%`)! |
-| **`Flâneur-Subsea` (`env_uw.py`, `s0`)** | **60.5 KB** | **1.652 ms** | **96.9 ± 0.4%** (`97.4 / 96.6 / 96.7`) | — | **97.3%** (96.1 - 98.1) | 3D depth layers + current surfing + Silent Glide hydrophone (`0.03–0.04` wrong reports) |
-| **`Flâneur-Subsea Nano` (`w=0.5`)** | **21.5 KB** | **0.888 ms** | 96.4% | 96.2% | **97.1%** (95.9 - 98.0) | Sub-millisecond mini-AUV policy |
+| Terra 1 km (`env.py`, asym, s0) | 60.5 KB | 1.652 ms | 81.8 ± 2.3% (82.5 / 83.7 / 79.3) | 81.5% | 82.8% (80.3 - 85.0) | s1 80.7%, s2 80.5%; all 3 seeds above the rule in a 2,000-seed McNemar test (+1.2 / +1.5 / +0.9 points) |
+| Terra nano (width 0.5, asym) | 21.2 KB | 0.888 ms | — | 81.5% | 82.1% (79.6 - 84.4) | above the tuned rule (80.6%) |
+| Offshore (`env_offshore.py`, s0) | 60.5 KB | 1.652 ms | 97.2 ± 0.4% (97.3 / 96.7 / 97.5) | 97.6% | 97.5% (96.3 - 98.3) | drifting swimmer (leeway), 3.5 m/s wind, sun glint, return-home battery reserve |
+| Offshore nano (width 0.5, 1,200 iterations, cosine learning rate) | 21.5 KB | 0.888 ms | 96.5% | 97.0% | 97.8% (96.7 - 98.5) | highest offshore test score so far |
+| Subsea (`env_uw.py`, s0) | 60.5 KB | 1.652 ms | 96.9 ± 0.4% (97.4 / 96.6 / 96.7) | — | 97.3% (96.1 - 98.1) | depth layers, currents the vehicle can ride, passive hydrophone ("silent glide"); 0.03–0.04 wrong reports |
+| Subsea nano (width 0.5) | 21.5 KB | 0.888 ms | 96.4% | 96.2% | 97.1% (95.9 - 98.0) | |
 
-### Large-Scale `2×2 km` Frontier (`--cells 200`, `SIM_BATTERY_S=2400`, 2026-12-07)
+### 2×2 km map (`--cells 200`, `SIM_BATTERY_S=2400`, 2026-12-07)
 
-On a `2×2 km` map (`4×` larger area, `2400 s` battery), classical lawn-mower sweeps run out of battery and collapse to **34.0%** (`1,000` unseen test episodes). Learned Asymmetric PPO (`--T 256 --gamma 0.997 --cosine_lr 1`) dominates by **+26.7 percentage points** (`1.79×` more survivors found) at just **21.5 KB**:
+On a 2×2 km map (4 times the area, 2,400 s of battery) the lawn-mower sweeps run out of battery
+before they cover it, and the best one finds the person in 34.0% of episodes. PPO with the
+asymmetric critic (`--T 256 --gamma 0.997 --cosine_lr 1`), 1,000 held-out test episodes:
 
-| Policy (`2×2 km`, `2400 s` battery, `n=1,000` unseen seeds) | Size | Float (95% Wilson CI) | **Full-Int8 (95% Wilson CI)** | vs Best Rule |
+| Policy | Size | Float (95% Wilson CI) | Full-int8 (95% Wilson CI) | Against the best rule |
 |---|---:|---:|---:|---:|
 | Random flight | — | 11.6% (9.8 - 13.7) | — | — |
 | Lawn-mower sweep, mid altitude (rule) | — | 31.9% (29.1 - 34.9) | — | — |
-| Lawn-mower sweep, high altitude (best rule) | — | 34.0% (31.1 - 37.0) | — | Baseline |
-| **`Flâneur 2×2 km Full`** (`1000 iters`, `flaneur_terra_2km_full_int8.tflite`) | **60.5 KB** | 54.1% (51.0 - 57.2) | **53.2%** (50.1 - 56.3) | **+19.2 pts** |
-| **`Flâneur 2×2 km Nano`** (`800 iters`, `flaneur_terra_2km_nano_int8.tflite`) | **21.5 KB** | 58.3% (55.2 - 61.3) | **60.7%** (57.6 - 63.7) | **+26.7 pts (1.79×!)** |
+| Lawn-mower sweep, high altitude (best rule) | — | 34.0% (31.1 - 37.0) | — | baseline |
+| Flâneur 2×2 km (1,000 iterations, `flaneur_terra_2km_full_int8.tflite`) | 60.5 KB | 54.1% (51.0 - 57.2) | 53.2% (50.1 - 56.3) | +19.2 points |
+| Flâneur 2×2 km nano (800 iterations, `flaneur_terra_2km_nano_int8.tflite`) | 21.5 KB | 58.3% (55.2 - 61.3) | 60.7% (57.6 - 63.7) | +26.7 points |
 
-## Quick Download (Hugging Face)
+The 21.5 KB nano finds the person in 1.79 times as many episodes as the best rule, and scores
+higher than the 60.5 KB policy. Each is one training run.
+
+## Download from Hugging Face
 
 ```python
 from huggingface_hub import hf_hub_download
 
-# Fetch metadata (config.json) + any full-int8 policy
+# config.json and one of the full-int8 policies
 cfg = hf_hub_download("inviolus/Flaneur", "config.json")
 model = hf_hub_download("inviolus/Flaneur", "flaneur_offshore_int8.tflite")
 ```
