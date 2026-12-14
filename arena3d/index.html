@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flâneur 3D Flight Arena — Live Int8 Edge-AI Sandbox</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(11, 18, 32, 0.86);
+      --border: rgba(56, 189, 248, 0.28);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
+    #viewport { position: fixed; inset: 0; }
+
+    .panel {
+      position: fixed;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      z-index: 10;
+    }
+    #hud-left { top: 14px; left: 14px; width: 295px; display: flex; flex-direction: column; gap: 10px; }
+    #hud-right { top: 14px; right: 14px; width: 280px; display: flex; flex-direction: column; gap: 10px; }
+    #hud-bottom { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 8px 12px; }
+
+    .title { font-size: 15px; font-weight: 700; letter-spacing: 0.4px; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(56,189,248,0.18); color: var(--accent); border: 1px solid var(--border); }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .row > * { flex: 1; }
+    label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+    select, input[type="number"], button {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+    button { cursor: pointer; font-weight: 600; transition: 0.15s; }
+    button:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.15); }
+    button.primary { background: rgba(56, 189, 248, 0.24); border-color: var(--accent); color: #fff; }
+    button.active { background: var(--accent); color: #04101f; border-color: var(--accent); }
+
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .stat { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148,163,184,0.16); border-radius: 8px; padding: 7px 9px; }
+    .stat .k { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .stat .v { font-size: 15px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .bar-wrap { height: 8px; background: rgba(148,163,184,0.18); border-radius: 999px; overflow: hidden; margin-top: 4px; position: relative; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #38bdf8); transition: width 0.15s; }
+    .bar-rth { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); }
+
+    #logits-box { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .l-cell { background: rgba(15,23,42,0.75); border-radius: 5px; padding: 4px; text-align: center; font-size: 10px; border: 1px solid transparent; }
+    .l-cell.top { border-color: var(--accent); background: rgba(56,189,248,0.22); font-weight: 700; color: #fff; }
+    .l-bar { height: 4px; background: rgba(148,163,184,0.2); border-radius: 2px; margin-top: 3px; overflow: hidden; }
+    .l-bar > div { height: 100%; background: var(--accent); }
+
+    #status-banner {
+      padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; text-align: center;
+      background: rgba(56,189,248,0.12); border: 1px solid var(--border);
+    }
+    #status-banner.ok { background: rgba(34,197,94,0.2); border-color: var(--ok); color: #86efac; }
+    #status-banner.bad { background: rgba(239,68,68,0.2); border-color: var(--bad); color: #fca5a5; }
+
+    #compare-card { font-size: 11px; line-height: 1.45; background: rgba(15,23,42,0.8); border: 1px solid rgba(245,158,11,0.35); border-radius: 8px; padding: 8px; display: none; }
+    .hint { font-size: 10px; color: var(--muted); line-height: 1.4; }
+    .chk { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text); cursor: pointer; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <div id="hud-left" class="panel">
+    <div class="title">
+      <span>FLÂNEUR 3D ARENA</span>
+      <span class="badge" id="badge-chip">LIVE INT8</span>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Ortam (Biome)</label>
+        <select id="sel-mode">
+          <option value="offshore" selected>Offshore (Deniz SAR)</option>
+          <option value="land">Terra (Orman & Bataklık)</option>
+        </select>
+      </div>
+      <div style="max-width:84px;">
+        <label>Tohum (Seed)</label>
+        <input id="inp-seed" type="number" value="42" min="0" max="9999999" />
+      </div>
+    </div>
+
+    <div>
+      <label>Beyin / Politika (Policy)</label>
+      <select id="sel-policy">
+        <option value="tflite_offshore">Flâneur Offshore Nano FiLM (24.9 KB int8)</option>
+        <option value="tflite_land">Flâneur Terra 1km Full (60.7 KB int8)</option>
+        <option value="tflite_nano">Flâneur Terra Nano (21.8 KB int8)</option>
+        <option value="lawnmower">LawnMowerHigh (Kural Tabanı)</option>
+        <option value="manual">Manuel Pilot (Klavye)</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <button id="btn-reset" class="primary">Sıfırla / Yükle</button>
+      <button id="btn-compare">AI vs Kural Kıyasla</button>
+    </div>
+
+    <div class="row">
+      <label class="chk"><input id="chk-reveal" type="checkbox" checked /> Hedefi Göster (Ground Truth)</label>
+    </div>
+
+    <div id="compare-card"></div>
+
+    <div class="hint">
+      <b>Kamera:</b> Sürükle = Döndür · Scroll = Yakınlaştır<br />
+      <b>Manuel Mod:</b> W/A/S/D = Uç · Q/E = İrtifa · Space = Tara · R = Rapor Et
+    </div>
+  </div>
+
+  <div id="hud-right" class="panel">
+    <div id="status-banner">UÇUŞA HAZIR</div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="k">Adım</div><div class="v" id="st-step">0</div></div>
+      <div class="stat"><div class="k">Eylem</div><div class="v" id="st-act">INIT</div></div>
+      <div class="stat"><div class="k">İrtifa / Yarıçap</div><div class="v" id="st-alt">MID / 45m</div></div>
+      <div class="stat"><div class="k">Tarama Kapsamı</div><div class="v" id="st-cov">0.0%</div></div>
+      <div class="stat"><div class="k">Rüzgar</div><div class="v" id="st-wind">0.0 m/s</div></div>
+      <div class="stat"><div class="k">TFLite Süre</div><div class="v" id="st-ms">0.00 ms</div></div>
+    </div>
+
+    <div class="stat">
+      <div class="k" style="display:flex;justify-content:space-between;">
+        <span>Pil (RTH Rezervi Sarı Çizgi)</span>
+        <span id="st-bat">100%</span>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-fill" id="bar-bat" style="width:100%"></div>
+        <div class="bar-rth" id="bar-rth" style="left:5%"></div>
+      </div>
+    </div>
+
+    <div>
+      <label>Canlı 12-Eylem Nöral Çıktısı (Logits)</label>
+      <div id="logits-box"></div>
+    </div>
+  </div>
+
+  <div id="hud-bottom" class="panel">
+    <button id="btn-play" class="primary">▶ Başlat</button>
+    <button id="btn-step">⏭ 1 Adım</button>
+    <select id="sel-speed" style="width:76px;">
+      <option value="500">1× Hız</option>
+      <option value="220" selected>2.5× Hız</option>
+      <option value="90">6× Hız</option>
+      <option value="35">15× Hız</option>
+    </select>
+    <button id="cam-orbit" class="active">Orbit</button>
+    <button id="cam-chase">Chase</button>
+    <button id="cam-top">Taktik</button>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

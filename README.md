@@ -121,6 +121,19 @@ Measured on physical hardware (`ESP-IDF v5.3.5`, `esp-tflite-micro 1.4.2`, `200`
 | **ESP32-C6** (rev v0.2, 160 MHz, RISC-V) | `Flâneur Nano` (base) | 21.2 KB (`21,720 B`) | 4.0 KB (`4,108 B`) | **4.362 ms** | **229 Hz** |
 | **ESP32-C6** (rev v0.2, 160 MHz, RISC-V) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **5.6 KB** (`5,756 B`) | **4.798 ms** | **208 Hz** |
 
+## 3D Interactive Flight Arena (`arena3d/`)
+
+Numba (`sim/env.py`, `sim/env_offshore.py`) remains the high-throughput headless RL training engine (~30,000 steps/s on CPU). On top of the exact same Numba physics and real `.tflite` int8 models, **`arena3d/`** provides a lightweight **Three.js WebGL + Python stdlib** 3D visual verification and interactive flight sandbox:
+
+```powershell
+# Windows + WSL quick launch (starts server on http://127.0.0.1:8765 and opens browser)
+.\arena3d\run_arena.ps1
+```
+
+- **Dual 3D Biomes:** Animated **Offshore** ocean waves, sun-glint patches, rough-wave spray, moving glint facets, wind streaks, and drifting swimmer wake — plus **Terra** instanced 3D forest canopy, swamps, and circling predatory birds.
+- **Live Int8 Neural Pilot:** Runs real `flaneur_offshore_nano_film_int8.tflite` (24.9 KB), `posibrain_1km_int8.tflite` (60.7 KB), or `posibrain_nano_w05_int8.tflite` (21.8 KB) step-by-step (~0.3–0.5 ms CPU) with a live 12-action logit bar chart, dynamic altitude scan cone, and RTH battery reserve indicator.
+- **1-Click AI vs Rule Compare & Manual Mode:** Overlay `LawnMowerHigh`'s ghost flight path on the exact same seed, switch cameras (`Orbit / Chase / Tactical`), or take over with keyboard controls (`W/A/S/D`, `Q/E` altitude, `Space` scan, `R` report).
+
 ## Download from Hugging Face
 
 ```python
