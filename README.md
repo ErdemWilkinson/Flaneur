@@ -112,14 +112,19 @@ Controlled comparison on `2×2 km` (`--width 0.5 --asym 1`, same budget & hyperp
 - **FiLM (`--film 1`, 2 seeds):** `s0` **52.1%** best (**52.1%** last), `s1` **51.3%** best (**44.6%** last) → **Mean Best `51.7%` (+8.3 pts)**, **Mean Last `48.4%` (+20.0 pts)** — every FiLM seed beats every Base seed and eliminates late collapse.
 
 #### 3. Real Silicon Benchmarks: ESP32-P4 & ESP32-C6 (100% Internal SRAM, No PSRAM)
-Measured on physical hardware (`ESP-IDF v5.3.5`, `esp-tflite-micro 1.4.2`, `200` iterations each):
+Measured on physical hardware (`ESP-IDF v5.3.5`, `esp-tflite-micro 1.4.2`, `-O3`, `200` iterations each; ESP32-C6 boot free internal SRAM = `449.5 KB`):
 
-| MCU Target | Model (Full-Int8 Static Batch=1) | Flash Size | Tensor Arena (SRAM) | **Mean Latency** | **Control Rate** |
-|---|---|---:|---:|---:|---:|
-| **ESP32-P4** (rev v1.3, 360 MHz, ESP-NN) | `Flâneur Nano` (base) | 21.2 KB (`21,720 B`) | 10.9 KB (`11,148 B`) | **0.889 ms** | **1,125 Hz** |
-| **ESP32-P4** (rev v1.3, 360 MHz, ESP-NN) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **12.5 KB** (`12,796 B`) | **1.069 ms** | **935 Hz** |
-| **ESP32-C6** (rev v0.2, 160 MHz, RISC-V) | `Flâneur Nano` (base) | 21.2 KB (`21,720 B`) | 4.0 KB (`4,108 B`) | **4.362 ms** | **229 Hz** |
-| **ESP32-C6** (rev v0.2, 160 MHz, RISC-V) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **5.6 KB** (`5,756 B`) | **4.798 ms** | **208 Hz** |
+| MCU Target | Model (Full-Int8 Static Batch=1) | Flash Size | Arena (SRAM) | Free SRAM | **Mean Latency** | Min / P50 / P95 / Max (Std) | **Control Rate** |
+|---|---|---:|---:|---:|---:|---|---:|
+| **ESP32-P4** (rev v1.3, 360 MHz, ESP-NN) | `Flâneur Nano` (`w=0.5`) | 21.2 KB (`21,720 B`) | 10.9 KB (`11,148 B`) | — | **0.889 ms** | — | **1,125 Hz** |
+| **ESP32-P4** (rev v1.3, 360 MHz, ESP-NN) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **12.5 KB** (`12,796 B`) | — | **1.069 ms** | — | **935 Hz** |
+| **ESP32-C6** (rev v0.2, 160 MHz, SRAM weights) | `Flâneur Nano` (`w=0.5`) | 21.2 KB (`21,720 B`) | **4.0 KB** (`4,108 B`) | 414 KB | **4.362 ms** | — | **229 Hz** |
+| **ESP32-C6** (rev v0.2, 160 MHz, SRAM weights) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **5.6 KB** (`5,756 B`) | 408 KB | **4.798 ms** | — | **208 Hz** |
+| **ESP32-C6** (rev v0.2, 160 MHz, XIP Flash) | `Flâneur Nano` (`w=0.5`) | 21.2 KB (`21,720 B`) | **4.0 KB** (`4,108 B`) | **435.0 KB** | **4.529 ms** | `4.523 / 4.532 / 4.538 / 4.582 ms` (`±0.007`) | **220.8 Hz** |
+| **ESP32-C6** (rev v0.2, 160 MHz, XIP Flash) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **5.6 KB** (`5,756 B`) | **433.0 KB** | **5.382 ms** | `5.365 / 5.382 / 5.394 / 5.416 ms` (`±0.010`) | **185.8 Hz** |
+| **ESP32-C6** (rev v0.2, 160 MHz, XIP Flash) | `Flâneur Full 1 km` (`w=1.0`) | 60.2 KB (`61,608 B`) | **4.8 KB** (`4,924 B`) | **433.8 KB** | **12.925 ms** | `12.914 / 12.925 / 12.934 / 12.938 ms` (`±0.007`) | **77.4 Hz** |
+
+*Note:* On ESP32-C6, keeping weights in XIP Flash saves `21–60 KB` of internal SRAM at a cost of only `0.17–0.58 ms` cache overhead, leaving `>433 KB` of internal SRAM free for Wi-Fi 6 / BLE / flight stack with sub-`10 µs` jitter (`std ≤ 0.010 ms`).
 
 ## 3D Interactive Flight Arena (`arena3d/`)
 
