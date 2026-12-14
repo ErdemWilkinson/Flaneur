@@ -20,6 +20,7 @@ ap.add_argument("--drones", type=int, default=1)
 ap.add_argument("--cells", type=int, default=100)
 ap.add_argument("--aux", type=int, default=0)
 ap.add_argument("--asym", type=int, default=0)
+ap.add_argument("--film", type=int, default=0)
 ap.add_argument("--env_mod", default="")
 ap.add_argument("--n", type=int, default=1000)
 ap.add_argument("--seed0", type=int, default=2_000_000, help="test tohumlari (egitim/secimde kullanilmayan)")
@@ -29,7 +30,7 @@ env_name = args.env_mod if args.env_mod else ("envm" if D > 1 else "env")
 E = importlib.import_module(env_name)
 
 if args.asym:
-    full, _ = build_asym(E, args.width, bool(args.aux))
+    full, _ = build_asym(E, args.width, bool(args.aux), film=bool(args.film))
     full.load_weights(args.weights)
     deploy = full
 else:
@@ -66,9 +67,24 @@ def rep_gen():
         yield {names[0]: rep[t][0][i:i + 1], names[1]: rep[t][1][i:i + 1], names[2]: rep[t][2][i:i + 1]}
 
 
-conv = tf.lite.TFLiteConverter.from_keras_model(deploy)
+# Static batch=1 concrete function eliminates SHAPE/PACK/STRIDED_SLICE for TFLite Micro (ESP32-P4/C6)
+@tf.function(input_signature=[
+    tf.TensorSpec([1, E.P, E.P, 4], tf.float32, name="loc"),
+    tf.TensorSpec([1, E.G, E.G, 1], tf.float32, name="glo"),
+    tf.TensorSpec([1, E.NVEC], tf.float32, name="vec"),
+])
+def _serve(loc, glo, vec):
+    return deploy([loc, glo, vec], training=False)
+
+
+def rep_gen_static():
+    for t, i in rep_idx[:400]:
+        yield {"loc": rep[t][0][i:i + 1], "glo": rep[t][1][i:i + 1], "vec": rep[t][2][i:i + 1]}
+
+
+conv = tf.lite.TFLiteConverter.from_concrete_functions([_serve.get_concrete_function()], deploy)
 conv.optimizations = [tf.lite.Optimize.DEFAULT]
-conv.representative_dataset = rep_gen
+conv.representative_dataset = rep_gen_static
 conv.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]
 conv.inference_input_type = tf.int8
 conv.inference_output_type = tf.int8
@@ -92,29 +108,29 @@ def slot(shape):
 
 s_loc, s_glo, s_vec = slot((E.P, E.P, 4)), slot((E.G, E.G, 1)), slot((E.NVEC,))
 logit_det = [d for d in outd if d["shape"][-1] == E.N_ACT][0]
-_alloc_n = [None]
+interp.allocate_tensors()
 
 
 def tfl_logits(o):
     n = o[0].shape[0]
-    if _alloc_n[0] != n:
-        for d, x in ((s_loc, o[0]), (s_glo, o[1]), (s_vec, o[2])):
-            interp.resize_tensor_input(d["index"], [n] + list(x.shape[1:]))
-        interp.allocate_tensors()
-        _alloc_n[0] = n
+    out_arr = np.empty((n, E.N_ACT), dtype=np.float32)
+    q_in = []
     for d, x in ((s_loc, o[0]), (s_glo, o[1]), (s_vec, o[2])):
         if d["dtype"] == np.int8:
             sc, zp = d["quantization"]
-            q = np.clip(np.round(x / sc + zp), -128, 127).astype(np.int8)
-            interp.set_tensor(d["index"], q)
+            q_in.append((d["index"], np.clip(np.round(x / sc + zp), -128, 127).astype(np.int8)))
         else:
-            interp.set_tensor(d["index"], x.astype(np.float32))
-    interp.invoke()
-    y = interp.get_tensor(logit_det["index"])
-    if logit_det["dtype"] == np.int8:
-        sc, zp = logit_det["quantization"]
-        return (y.astype(np.float32) - zp) * sc
-    return y
+            q_in.append((d["index"], x.astype(np.float32)))
+    out_is_int8 = logit_det["dtype"] == np.int8
+    osc, ozp = logit_det["quantization"]
+    oidx = logit_det["index"]
+    for i in range(n):
+        for idx, arr in q_in:
+            interp.set_tensor(idx, arr[i:i + 1])
+        interp.invoke()
+        y = interp.get_tensor(oidx)[0]
+        out_arr[i] = (y.astype(np.float32) - ozp) * osc if out_is_int8 else y
+    return out_arr
 
 
 def run(policy):

@@ -45,6 +45,7 @@ ap.add_argument("--width", type=float, default=1.0, help="ag genislik carpani (b
 ap.add_argument("--aux", type=int, default=0, help="1: basari-olasiligi head'i ekle (elle head)")
 ap.add_argument("--aux_w", type=float, default=0.2)
 ap.add_argument("--asym", type=int, default=0, help="1: Asymmetric Actor-Critic (privileged critic, 0 deploy overhead)")
+ap.add_argument("--film", type=int, default=0, help="1: FiLM conditioning in actor (requires --asym 1)")
 ap.add_argument("--env_mod", default="", help="ortam modulu (bos: env/envm, veya env_offshore / env_uw)")
 args = ap.parse_args()
 D = max(1, args.drones)
@@ -71,7 +72,7 @@ from net import build, build_asym
 
 NPRIV = 8
 if args.asym:
-    model, critic = build_asym(E, args.width, args.aux, npriv=NPRIV)
+    model, critic = build_asym(E, args.width, args.aux, npriv=NPRIV, film=bool(args.film))
     if args.init:
         model.load_weights(args.init, by_name=True, skip_mismatch=True)
         print("actor agirliklari yuklendi:", args.init, flush=True)

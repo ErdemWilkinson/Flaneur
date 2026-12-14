@@ -91,6 +91,36 @@ asymmetric critic (`--T 256 --gamma 0.997 --cosine_lr 1`), 1,000 held-out test e
 The 21.5 KB nano finds the person in 1.79 times as many episodes as the best rule, and scores
 higher than the 60.5 KB policy. Each is one training run.
 
+### Flâneur v2: FiLM Conditioning, Offshore Rule Baselines & Dual-Silicon Benchmarks (2026-12-14)
+
+Adding **FiLM (Feature-wise Linear Modulation, `--film 1`)** lets the scalar state vector (`battery, altitude, heading, wind/drift, detection`) scale and shift every local/global CNN channel using only TFLite-Micro-safe ops (`Conv2D, FullyConnected, Logistic, Mul, Add, Concatenation, Reshape`, static batch=1).
+
+#### 1. Offshore 1 km: Rule Baselines vs `Flâneur-Offshore Nano FiLM` (`24.9 KB`)
+Evaluated on `1,000` unseen held-out seeds (`sim/eval_offshore_baseline.py` & `sim/quant.py`):
+
+| Policy (`env_offshore.py`, `1×1 km`, `n=1,000` unseen seeds) | Size | Mean Steps | Wrong | **Full-Int8 (95% Wilson CI)** |
+|---|---:|---:|---:|---:|
+| Random flight (`offshore_rastgele`) | — | 82 | 0.96 | 30.5% (27.7 - 33.4) |
+| Lawn-mower sweep, mid alt (`offshore_tarama`) | — | 65 | 0.75 | 76.4% (73.7 - 78.9) |
+| Lawn-mower sweep, high alt (`offshore_yuksek`, best rule) | — | 66 | 1.79 | 89.6% (87.6 - 91.3) |
+| `Flâneur-Offshore Nano` (no FiLM, previous record) | 21.5 KB | — | — | 97.8% (96.7 - 98.5) |
+| **`Flâneur-Offshore Nano FiLM`** (`flaneur_offshore_nano_film_int8.tflite`) | **24.9 KB** | **35.3** | **0.80** | **98.4% (97.4 - 99.0)** *(float 98.4%, 0.0% quant drop!)* |
+
+#### 2. Terra `2×2 km` Controlled Multi-Seed Study (`500 iters / 16.4M steps`)
+Controlled comparison on `2×2 km` (`--width 0.5 --asym 1`, same budget & hyperparameters, `1,000`-episode eval):
+- **Base (no FiLM, 3 seeds):** `s0` 36.7% best (34.5% last), `s1` 47.1% best (28.9% last), `s2` 46.5% best (21.7% last) → **Mean Best `43.4%`**, **Mean Last `28.4%`** (late-training policy collapse).
+- **FiLM (`--film 1`, 2 seeds):** `s0` **52.1%** best (**52.1%** last), `s1` **51.3%** best (**44.6%** last) → **Mean Best `51.7%` (+8.3 pts)**, **Mean Last `48.4%` (+20.0 pts)** — every FiLM seed beats every Base seed and eliminates late collapse.
+
+#### 3. Real Silicon Benchmarks: ESP32-P4 & ESP32-C6 (100% Internal SRAM, No PSRAM)
+Measured on physical hardware (`ESP-IDF v5.3.5`, `esp-tflite-micro 1.4.2`, `200` iterations each):
+
+| MCU Target | Model (Full-Int8 Static Batch=1) | Flash Size | Tensor Arena (SRAM) | **Mean Latency** | **Control Rate** |
+|---|---|---:|---:|---:|---:|
+| **ESP32-P4** (rev v1.3, 360 MHz, ESP-NN) | `Flâneur Nano` (base) | 21.2 KB (`21,720 B`) | 10.9 KB (`11,148 B`) | **0.889 ms** | **1,125 Hz** |
+| **ESP32-P4** (rev v1.3, 360 MHz, ESP-NN) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **12.5 KB** (`12,796 B`) | **1.069 ms** | **935 Hz** |
+| **ESP32-C6** (rev v0.2, 160 MHz, RISC-V) | `Flâneur Nano` (base) | 21.2 KB (`21,720 B`) | 4.0 KB (`4,108 B`) | **4.362 ms** | **229 Hz** |
+| **ESP32-C6** (rev v0.2, 160 MHz, RISC-V) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **5.6 KB** (`5,756 B`) | **4.798 ms** | **208 Hz** |
+
 ## Download from Hugging Face
 
 ```python

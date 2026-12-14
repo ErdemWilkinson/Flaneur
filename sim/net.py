@@ -24,25 +24,37 @@ def build(E, w=1.0, aux=False):
     return tf.keras.Model([loc, glo, vec], outs)
 
 
-def build_asym(E, w=1.0, aux=False, npriv=8):
+def build_asym(E, w=1.0, aux=False, npriv=8, film=False):
     """Asymmetric Actor-Critic:
-    - Actor sees ONLY real drone obs [loc, glo, vec] -> deploys identically at 60.2 KB int8!
+    - Actor sees ONLY real drone obs [loc, glo, vec] -> deploys identically at 21-65 KB int8!
+    - Optional FiLM (film=True): vec modulates local/global CNN channels via scale+shift (100% TFLM int8 safe).
     - Critic sees [loc, glo, vec, priv] during training for low-variance GAE advantages -> discarded at deploy!
     """
     L = tf.keras.layers
     c = lambda n: max(4, int(round(n * w)))
 
-    # Actor (identical topology to build() so quant.py / ESP32-P4 deploy is 100% unchanged)
+    # Actor
     loc = tf.keras.Input((E.P, E.P, 4), name="loc")
     glo = tf.keras.Input((E.G, E.G, 1), name="glo")
     vec = tf.keras.Input((E.NVEC,), name="vec")
+    v = L.Dense(c(32), activation="relu", name="v_d")(vec)
+
     a = L.Conv2D(c(16), 3, strides=2, padding="same", activation="relu", name="l_c1")(loc)
     a = L.Conv2D(c(16), 3, strides=2, padding="same", activation="relu", name="l_c2")(a)
+    if film:
+        ag = L.Reshape((1, 1, c(16)))(L.Dense(c(16), activation="sigmoid", name="l_film_g")(v))
+        ab = L.Reshape((1, 1, c(16)))(L.Dense(c(16), name="l_film_b")(v))
+        a = L.Add(name="l_film_add")([L.Multiply(name="l_film_mul")([a, ag]), ab])
     a = L.Dense(c(64), activation="relu", name="l_d")(L.Flatten()(a))
+
     g = L.Conv2D(c(8), 3, strides=2, padding="same", activation="relu", name="g_c1")(glo)
     g = L.Conv2D(c(8), 3, strides=2, padding="same", activation="relu", name="g_c2")(g)
+    if film:
+        gg = L.Reshape((1, 1, c(8)))(L.Dense(c(8), activation="sigmoid", name="g_film_g")(v))
+        gb = L.Reshape((1, 1, c(8)))(L.Dense(c(8), name="g_film_b")(v))
+        g = L.Add(name="g_film_add")([L.Multiply(name="g_film_mul")([g, gg]), gb])
     g = L.Dense(c(32), activation="relu", name="g_d")(L.Flatten()(g))
-    v = L.Dense(c(32), activation="relu", name="v_d")(vec)
+
     h = L.Concatenate()([a, g, v])
     h = L.Dense(c(128), activation="relu", name="h1")(h)
     h = L.Dense(c(64), activation="relu", name="h2")(h)
