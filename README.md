@@ -120,6 +120,8 @@ Measured on physical hardware (`ESP-IDF v5.3.5`, `esp-tflite-micro 1.4.2`, `-O3`
 | **ESP32-P4** (rev v1.3, 360 MHz, ESP-NN) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **12.5 KB** (`12,796 B`) | — | **1.069 ms** | — | **935 Hz** |
 | **ESP32-S3** (rev v0.2, 240 MHz, PIE SIMD, SRAM) | `Flâneur Nano` (`w=0.5`) | 21.2 KB (`21,720 B`) | **4.7 KB** (`4,844 B`) | ~358 KB | **1.017 ms** | `1.017 / 1.017 / — / 1.026 ms` | **983.2 Hz** |
 | **ESP32-S3** (rev v0.2, 240 MHz, PIE SIMD, SRAM) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **6.3 KB** (`6,492 B`) | ~353 KB | **1.648 ms** | `1.625 / 1.649 / — / 1.651 ms` | **606.9 Hz** |
+| **ESP32-S3 N16R8** (rev v0.2, 240 MHz, Octal PSRAM, `esp-nn 1.6.0`) | `Flâneur Nano` (`w=0.5`) | 21.2 KB (`21,720 B`) | 26.7 KB *(PSRAM)* | — | **0.95 ms** | `50 iters` *(2026-12-21)* | **1,053 Hz** |
+| **ESP32-S3 N16R8** (rev v0.2, 240 MHz, Octal PSRAM, `esp-nn 1.6.0`) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | 28.4 KB *(PSRAM)* | — | **1.72 ms** | `50 iters` *(2026-12-21)* | **581 Hz** |
 | **ESP32-C6** (rev v0.2, 160 MHz, SRAM weights) | `Flâneur Nano` (`w=0.5`) | 21.2 KB (`21,720 B`) | **4.0 KB** (`4,108 B`) | 414 KB | **4.362 ms** | — | **229 Hz** |
 | **ESP32-C6** (rev v0.2, 160 MHz, SRAM weights) | **`Flâneur Offshore Nano FiLM`** | **24.9 KB** (`25,520 B`) | **5.6 KB** (`5,756 B`) | 408 KB | **4.798 ms** | — | **208 Hz** |
 | **ESP32-C6** (rev v0.2, 160 MHz, XIP Flash) | `Flâneur Nano` (`w=0.5`) | 21.2 KB (`21,720 B`) | **4.0 KB** (`4,108 B`) | **435.0 KB** | **4.529 ms** | `4.523 / 4.532 / 4.538 / 4.582 ms` (`±0.007`) | **220.8 Hz** |
