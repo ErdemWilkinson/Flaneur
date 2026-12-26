@@ -332,12 +332,15 @@ for it in range(1, args.iters + 1):
             else:
                 pl, vl, ent = train_step(FL[j], FG[j], FV[j], FA[j], FLP[j], FADV[j], FRET[j], FLAB[j], FMSK[j], cur_ent)
     if it % 5 == 0 or it == 1:
-        ts = tr_succ / max(1, tr_eps)
-        last_ts = ts
-        print(f"it {it:4d} adim {it*T*N/1e6:.2f}M egitim-bulma %{100*ts:.1f} ent {float(ent):.2f} "
+        if tr_eps > 0:
+            last_ts = tr_succ / tr_eps
+        print(f"it {it:4d} adim {it*T*N/1e6:.2f}M egitim-bulma %{100*last_ts:.1f} ent {float(ent):.2f} "
               f"[{time.time()-t0:.0f} s]", flush=True)
         tr_succ = tr_eps = 0
     if it % args.eval_every == 0 or it == args.iters:
+        if tr_eps > 0:
+            last_ts = tr_succ / tr_eps
+            tr_succ = tr_eps = 0
         r = evaluate()
         gate = int(r["lo"] >= 0.60 and r["hi"] >= args.base)
         beats = int(r["lo"] > args.base_hi)

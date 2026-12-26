@@ -245,12 +245,15 @@ def _step(act, st, canopy, swamp, explored, x, y, alt, bat, steps, px, py, bx, b
                     rr = _rnd(st, i) * CAND_NOISE
                     cx[i] = px[i] + math.cos(ang2) * rr
                     cy[i] = py[i] + math.sin(ang2) * rr
-            for b in range(bx.shape[1]):
-                db = _segdist(bx[i, b], by[i, b], ax, ay, nx, ny)
-                if db <= r and _rnd(st, i) < BIRD_FALSE_P:
-                    has[i] = 1
-                    cx[i] = bx[i, b]
-                    cy[i] = by[i, b]
+            else:
+                if not has[i]:
+                    for b in range(bx.shape[1]):
+                        db = _segdist(bx[i, b], by[i, b], ax, ay, nx, ny)
+                        if db <= r and _rnd(st, i) < BIRD_FALSE_P:
+                            has[i] = 1
+                            cx[i] = bx[i, b]
+                            cy[i] = by[i, b]
+                            break
         for b in range(bx.shape[1]):
             if math.sqrt((bx[i, b] - nx) ** 2 + (by[i, b] - ny) ** 2) < BIRD_ATTACK_R:
                 bat[i] -= BIRD_ATTACK_COST
@@ -336,8 +339,12 @@ def _obs(loc, glo, vec, canopy, swamp, explored, x, y, alt, bat, steps, wind, ha
         else:
             vec[i, 8] = 0.0
             vec[i, 9] = 0.0
-        vec[i, 10] = wind[i, 0] / MAX_WIND
-        vec[i, 11] = wind[i, 1] / MAX_WIND
+        if MAX_WIND > 0.0:
+            vec[i, 10] = wind[i, 0] / MAX_WIND
+            vec[i, 11] = wind[i, 1] / MAX_WIND
+        else:
+            vec[i, 10] = 0.0
+            vec[i, 11] = 0.0
 
 
 class SearchEnv:

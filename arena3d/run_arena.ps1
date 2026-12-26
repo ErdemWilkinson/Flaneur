@@ -1,4 +1,6 @@
-﻿# Launch Flaneur 3D Flight Arena (WSL Python backend + default browser)
+# Launch Flaneur 3D Flight Arena (native Python or WSL fallback via FLANEUR_PYTHON env)
 $port = 8765
+$serverPath = Join-Path $PSScriptRoot "server.py"
+$python = if ($env:FLANEUR_PYTHON) { $env:FLANEUR_PYTHON } else { "python" }
 Start-Process "http://127.0.0.1:$port"
-wsl -d Ubuntu-22.04 -e bash -lc "/opt/tfgpu/bin/python '/mnt/c/Users/erdem/OneDrive/Masaüstü/AI EĞİTİM/Posibrain/arena3d/server.py' --port $port"
+& $python $serverPath --port $port

@@ -190,9 +190,11 @@ def _step(act, st, canopy, swamp, explored, x, y, alt, bat, steps, px, py, bx, b
         ox, oy = x[i], y[i]
         nx, ny = ox, oy
         dt = 0.0
+        moved = False
         do_scan = False
         report = False
         if a < 8:
+            moved = True
             ux, uy = _DX[a], _DY[a]
             nx = min(A - 1.0, max(0.0, ox + ux * STEP_M))
             ny = min(A - 1.0, max(0.0, oy + uy * STEP_M))
@@ -231,37 +233,38 @@ def _step(act, st, canopy, swamp, explored, x, y, alt, bat, steps, px, py, bx, b
             bx[i, b] = min(A - 1.0, max(0.0, bx[i, b] + math.cos(ang) * GLINT_STEP))
             by[i, b] = min(A - 1.0, max(0.0, by[i, b] + math.sin(ang) * GLINT_STEP))
 
-        # Kesif damgalama
+        # Kesif damgalama ve hedef tespiti (yalnizca hareket veya dur-tara eyleminde)
         r = RADIUS[alt[i]]
-        _stamp(explored[i], nx, ny, r)
-        if a < 8:
-            _stamp(explored[i], 0.5 * (ox + nx), 0.5 * (oy + ny), r)
+        if moved or do_scan:
+            _stamp(explored[i], nx, ny, r)
+            if moved:
+                _stamp(explored[i], 0.5 * (ox + nx), 0.5 * (oy + ny), r)
 
-        # Hedef tespiti (glint + irtifa etkili)
-        d_person = _segdist(px[i], py[i], ox, oy, nx, ny)
-        if d_person <= r:
-            pgx = min(H - 1, max(0, int(px[i] / CELL)))
-            pgy = min(H - 1, max(0, int(py[i] / CELL)))
-            gl = canopy[i, pgy, pgx]
-            p = P_DET[alt[i]] * (1.0 - GLINT_PEN[alt[i]] * gl)
-            if do_scan:
-                p = min(0.99, p + SCAN_BONUS)
-            if _rnd(st, i) < p:
-                has[i] = 1
-                ang = _rnd(st, i) * 2.0 * math.pi
-                rad = math.sqrt(_rnd(st, i)) * (CAND_NOISE * (0.6 if do_scan else 1.0))
-                cx[i] = min(A - 1.0, max(0.0, px[i] + math.cos(ang) * rad))
-                cy[i] = min(A - 1.0, max(0.0, py[i] + math.sin(ang) * rad))
-        else:
-            # Sahte gunes parlamasi alarmi (dur-tara veya alcak irtifada ciddi azalir)
-            fp_scale = 0.25 if (do_scan or alt[i] == 0) else 1.0
-            for b in range(bx.shape[1]):
-                db = _segdist(bx[i, b], by[i, b], ox, oy, nx, ny)
-                if db <= r and _rnd(st, i) < GLINT_FALSE_P * fp_scale:
+            # Hedef tespiti (glint + irtifa etkili)
+            d_person = _segdist(px[i], py[i], ox, oy, nx, ny)
+            if d_person <= r:
+                pgx = min(H - 1, max(0, int(px[i] / CELL)))
+                pgy = min(H - 1, max(0, int(py[i] / CELL)))
+                gl = canopy[i, pgy, pgx]
+                p = P_DET[alt[i]] * (1.0 - GLINT_PEN[alt[i]] * gl)
+                if do_scan:
+                    p = min(0.99, p + SCAN_BONUS)
+                if _rnd(st, i) < p:
                     has[i] = 1
-                    cx[i] = bx[i, b]
-                    cy[i] = by[i, b]
-                    break
+                    ang = _rnd(st, i) * 2.0 * math.pi
+                    rad = math.sqrt(_rnd(st, i)) * (CAND_NOISE * (0.6 if do_scan else 1.0))
+                    cx[i] = min(A - 1.0, max(0.0, px[i] + math.cos(ang) * rad))
+                    cy[i] = min(A - 1.0, max(0.0, py[i] + math.sin(ang) * rad))
+            elif not has[i]:
+                # Sahte gunes parlamasi alarmi (kilitlenmis gercek hedefi asla ezmez)
+                fp_scale = 0.25 if (do_scan or alt[i] == 0) else 1.0
+                for b in range(bx.shape[1]):
+                    db = _segdist(bx[i, b], by[i, b], ox, oy, nx, ny)
+                    if db <= r and _rnd(st, i) < GLINT_FALSE_P * fp_scale:
+                        has[i] = 1
+                        cx[i] = bx[i, b]
+                        cy[i] = by[i, b]
+                        break
 
         x[i] = nx
         y[i] = ny

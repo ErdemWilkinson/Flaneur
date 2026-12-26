@@ -18,6 +18,8 @@ ap.add_argument("--weights", nargs="+", required=True)
 ap.add_argument("--n", type=int, default=2000)
 ap.add_argument("--cells", type=int, default=100)
 ap.add_argument("--asym", type=int, default=0)
+ap.add_argument("--width", type=float, default=1.0)
+ap.add_argument("--film", type=int, default=0)
 ap.add_argument("--env_mod", default="env")
 args = ap.parse_args()
 E = importlib.import_module(args.env_mod)
@@ -106,9 +108,9 @@ print(f"  eski kural (yuksek irtifa, satir 90 m):     {fmt(s_old)}")
 print(f"  AYARLANMIS en iyi kural:                    {fmt(s_rule)}")
 for w in args.weights:
     if args.asym:
-        m, _ = build_asym(E, 1.0, False)
+        m, _ = build_asym(E, args.width, False, film=bool(args.film))
     else:
-        m = build(E, 1.0, False)
+        m = build(E, args.width, False)
     m.load_weights(w)
 
     def act(e, m=m):

@@ -187,9 +187,11 @@ def _step(act, st, canopy, swamp, explored, x, y, alt, bat, steps, px, py, bx, b
         ox, oy = x[i], y[i]
         nx, ny = ox, oy
         dt = 0.0
+        moved = False
         do_silent = False
         report = False
         if a < 8:
+            moved = True
             ux, uy = _DX[a], _DY[a]
             nx = min(A - 1.0, max(0.0, ox + ux * STEP_M))
             ny = min(A - 1.0, max(0.0, oy + uy * STEP_M))
@@ -227,41 +229,42 @@ def _step(act, st, canopy, swamp, explored, x, y, alt, bat, steps, px, py, bx, b
             by[i, b] = min(A - 1.0, max(0.0, by[i, b] + math.sin(ang) * DECOY_STEP))
 
         r = RADIUS[alt[i]]
-        _stamp(explored[i], nx, ny, r)
-        if a < 8:
-            _stamp(explored[i], 0.5 * (ox + nx), 0.5 * (oy + ny), r)
+        if moved or do_silent:
+            _stamp(explored[i], nx, ny, r)
+            if moved:
+                _stamp(explored[i], 0.5 * (ox + nx), 0.5 * (oy + ny), r)
 
-        d_target = _segdist(px[i], py[i], ox, oy, nx, ny)
-        if d_target <= r:
-            pgx = min(H - 1, max(0, int(px[i] / CELL)))
-            pgy = min(H - 1, max(0, int(py[i] / CELL)))
-            tb = canopy[i, pgy, pgx]
-            p = P_DET[alt[i]] * (1.0 - TURB_PEN[alt[i]] * tb)
-            if do_silent:
-                p = min(0.99, p + SCAN_BONUS)
-            if _rnd(st, i) < p:
-                has[i] = 1
-                ang = _rnd(st, i) * 2.0 * math.pi
-                rad = math.sqrt(_rnd(st, i)) * (CAND_NOISE * (0.5 if do_silent else 1.0))
-                cx[i] = min(A - 1.0, max(0.0, px[i] + math.cos(ang) * rad))
-                cy[i] = min(A - 1.0, max(0.0, py[i] + math.sin(ang) * rad))
-        elif do_silent and d_target <= HYDRO_R:
-            # Pasif hidrofon akustik ipucu (genis menzil ama biraz daha gurultulu yon)
-            if _rnd(st, i) < 0.70:
-                has[i] = 1
-                ang = _rnd(st, i) * 2.0 * math.pi
-                rad = math.sqrt(_rnd(st, i)) * (CAND_NOISE * 1.8)
-                cx[i] = min(A - 1.0, max(0.0, px[i] + math.cos(ang) * rad))
-                cy[i] = min(A - 1.0, max(0.0, py[i] + math.sin(ang) * rad))
-        else:
-            fp_scale = 0.30 if (do_silent or alt[i] == 0) else 1.0
-            for b in range(bx.shape[1]):
-                db = _segdist(bx[i, b], by[i, b], ox, oy, nx, ny)
-                if db <= r and _rnd(st, i) < DECOY_FALSE_P * fp_scale:
+            d_target = _segdist(px[i], py[i], ox, oy, nx, ny)
+            if d_target <= r:
+                pgx = min(H - 1, max(0, int(px[i] / CELL)))
+                pgy = min(H - 1, max(0, int(py[i] / CELL)))
+                tb = canopy[i, pgy, pgx]
+                p = P_DET[alt[i]] * (1.0 - TURB_PEN[alt[i]] * tb)
+                if do_silent:
+                    p = min(0.99, p + SCAN_BONUS)
+                if _rnd(st, i) < p:
                     has[i] = 1
-                    cx[i] = bx[i, b]
-                    cy[i] = by[i, b]
-                    break
+                    ang = _rnd(st, i) * 2.0 * math.pi
+                    rad = math.sqrt(_rnd(st, i)) * (CAND_NOISE * (0.5 if do_silent else 1.0))
+                    cx[i] = min(A - 1.0, max(0.0, px[i] + math.cos(ang) * rad))
+                    cy[i] = min(A - 1.0, max(0.0, py[i] + math.sin(ang) * rad))
+            elif do_silent and d_target <= HYDRO_R:
+                # Pasif hidrofon akustik ipucu (genis menzil ama biraz daha gurultulu yon)
+                if _rnd(st, i) < 0.70:
+                    has[i] = 1
+                    ang = _rnd(st, i) * 2.0 * math.pi
+                    rad = math.sqrt(_rnd(st, i)) * (CAND_NOISE * 1.8)
+                    cx[i] = min(A - 1.0, max(0.0, px[i] + math.cos(ang) * rad))
+                    cy[i] = min(A - 1.0, max(0.0, py[i] + math.sin(ang) * rad))
+            elif not has[i]:
+                fp_scale = 0.30 if (do_silent or alt[i] == 0) else 1.0
+                for b in range(bx.shape[1]):
+                    db = _segdist(bx[i, b], by[i, b], ox, oy, nx, ny)
+                    if db <= r and _rnd(st, i) < DECOY_FALSE_P * fp_scale:
+                        has[i] = 1
+                        cx[i] = bx[i, b]
+                        cy[i] = by[i, b]
+                        break
 
         x[i] = nx
         y[i] = ny

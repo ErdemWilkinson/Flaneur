@@ -16,11 +16,11 @@ Flâneur is a PPO-trained navigation policy with asymmetric actor-critic trainin
 | :--- | ---: | ---: | ---: | ---: | :--- |
 | **Offshore 1x1 km — Nano FiLM** | **24.9 KB** | 89.6% | **98.4%** (97.4–99.0) | **+8.8 pts** | `flaneur_offshore_nano_film_int8.tflite` |
 | Offshore 1x1 km — Nano (no FiLM) | 21.5 KB | 89.6% | 97.8% (96.7–98.5) | +8.2 pts | `flaneur_offshore_nano_int8.tflite` |
-| Subsea 1x1 km — Full Asym | 60.5 KB | — | **97.3%** (96.1–98.1) | — | `weights/subsea_asym_s0_int8.tflite` |
-| Subsea 1x1 km — Nano | 21.5 KB | — | 97.1% (95.9–98.0) | — | `weights/subsea_nano_asym_int8.tflite` |
+| Subsea 500x500 m (0.25 km²) — Full Asym | 60.5 KB | — | **97.3%** (96.1–98.1) | — | `weights/subsea_asym_s0_int8.tflite` |
+| Subsea 500x500 m (0.25 km²) — Nano | 21.5 KB | — | 97.1% (95.9–98.0) | — | `weights/subsea_nano_asym_int8.tflite` |
 | **Terra 2x2 km — Nano** (`2,400 s` bat.) | **21.5 KB** | 34.0% | **60.7%** (57.6–63.7) | **+26.7 pts** | `flaneur_terra_2km_nano_int8.tflite` |
 | Terra 2x2 km — Full | 60.5 KB | 34.0% | 53.2% (50.1–56.3) | +19.2 pts | `flaneur_terra_2km_full_int8.tflite` |
-| Terra 1x1 km — Full Asym (`n=2,000`) | 60.2 KB | 80.6% | **83.2%** (81.5–84.8) | +2.6 pts | `weights/posibrain_1km_int8.tflite` |
+| Terra 1x1 km — Full Symmetric (`t1b_1km`, `n=2,000`) | 60.2 KB | 80.6% | **83.2%** (81.5–84.8) | +2.6 pts | `weights/posibrain_1km_int8.tflite` |
 | Terra 1x1 km — Nano (`n=2,000`) | 21.2 KB | 80.6% | 80.7% (78.9–82.4) | +0.1 pts | `weights/posibrain_nano_w05_int8.tflite` |
 
 *Controlled 2x2 km multi-seed FiLM ablation (`500 iters`): FiLM raised mean best `43.4% -> 51.7%` (`+8.3 pts`) and mean last `28.4% -> 48.4%` (`+20.0 pts`), preventing late-training collapse.*

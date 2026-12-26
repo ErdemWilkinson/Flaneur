@@ -1,7 +1,7 @@
 """Flaneur 3D Flight Arena backend (stdlib ThreadingHTTPServer + Numba SearchEnv + real TFLite int8).
 
-Run inside WSL:
-    /opt/tfgpu/bin/python Posibrain/arena3d/server.py --port 8765
+Run from repo root:
+    python arena3d/server.py --port 8765
 Then open http://127.0.0.1:8765 in any browser.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ import tensorflow as tf
 ARENA_DIR = Path(__file__).resolve().parent
 REPO_DIR = ARENA_DIR.parent
 SIM_DIR = REPO_DIR / "sim"
-WEIGHTS_DIR = REPO_DIR / "weights"
+WEIGHTS_DIR = Path(os.environ.get("FLANEUR_WEIGHTS_DIR", str(REPO_DIR / "weights")))
 sys.path.insert(0, str(SIM_DIR))
 
 import env as env_land  # noqa: E402
